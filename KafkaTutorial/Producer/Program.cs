@@ -1,5 +1,4 @@
 ﻿using Confluent.Kafka;
-using Thermostat;
 
 
 var config = new ProducerConfig
@@ -8,15 +7,22 @@ var config = new ProducerConfig
     Acks = Acks.All
 };
 
-using var producer = new ProducerBuilder<int, string>(config).Build();
-
-var thermostat = new Thermostat.Thermostat(42, "kitchen");
-var reading = thermostat.RandomReading();
-var message = new Message<int, string>
+var thermostats = new List<Thermostat.Thermostat>
 {
-    Key = thermostat.Id,
-    Timestamp = new Timestamp(reading.Timestamp),
-    Value = reading.ToJson()
+    new(Random.Shared.Next(), "kitchen"),
+    new(Random.Shared.Next(), "room")
 };
 
-await producer.ProduceAsync("thermostat_readings", message);
+using var producer = new ProducerBuilder<int, string>(config).Build();
+foreach (var thermostat in thermostats)
+{
+    var reading = thermostat.RandomReading();
+    var message = new Message<int, string>
+    {
+        Key = thermostat.Id,
+        Timestamp = new Timestamp(reading.Timestamp),
+        Value = reading.ToJson()
+    };
+
+    await producer.ProduceAsync("thermostat_readings", message);
+}
